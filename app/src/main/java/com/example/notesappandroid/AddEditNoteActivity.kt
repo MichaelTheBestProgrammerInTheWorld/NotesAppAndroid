@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import com.example.notesappandroid.databinding.ActivityAddEditNoteBinding
+import androidx.activity.compose.setContent
+import com.example.notesappandroid.ui.screens.AddEditNoteScreen
+import com.example.notesappandroid.ui.theme.NotesAppAndroidTheme
 
 class AddEditNoteActivity : AppCompatActivity() {
 
@@ -14,34 +16,34 @@ class AddEditNoteActivity : AppCompatActivity() {
         const val EXTRA_DESCRIPTION = "com.example.notesappandroid.EXTRA_DESCRIPTION"
     }
 
-    private lateinit var binding: ActivityAddEditNoteBinding
     private val noteViewModel: NoteViewModel by viewModels()
     private var noteId = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityAddEditNoteBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        
+        noteId = intent.getIntExtra(EXTRA_ID, -1)
+        val initialTitle = intent.getStringExtra(EXTRA_TITLE) ?: ""
+        val initialDescription = intent.getStringExtra(EXTRA_DESCRIPTION) ?: ""
+        val screenTitle = if (noteId != -1) "Edit Note" else "Add Note"
 
-        if (intent.hasExtra(EXTRA_ID)) {
-            title = "Edit Note"
-            noteId = intent.getIntExtra(EXTRA_ID, -1)
-            binding.editTextTitle.setText(intent.getStringExtra(EXTRA_TITLE))
-            binding.editTextDescription.setText(intent.getStringExtra(EXTRA_DESCRIPTION))
-        } else {
-            title = "Add Note"
-        }
-
-        binding.buttonSave.setOnClickListener {
-            saveNote()
+        setContent {
+            NotesAppAndroidTheme {
+                AddEditNoteScreen(
+                    initialTitle = initialTitle,
+                    initialDescription = initialDescription,
+                    screenTitle = screenTitle,
+                    onSave = { title, description ->
+                        saveNote(title, description)
+                    },
+                    onBack = { finish() }
+                )
+            }
         }
     }
 
-    private fun saveNote() {
-        val title = binding.editTextTitle.text.toString().trim()
-        val description = binding.editTextDescription.text.toString().trim()
-
-        if (title.isEmpty() || description.isEmpty()) {
+    private fun saveNote(title: String, description: String) {
+        if (title.isBlank() || description.isBlank()) {
             Toast.makeText(this, "Please insert a title and description", Toast.LENGTH_SHORT).show()
             return
         }
